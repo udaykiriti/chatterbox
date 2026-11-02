@@ -44,7 +44,7 @@ java -cp build/classes:build/tests com.chatterbox.test.ProtocolParserTest
 | `SecurityTest` | `test/src/.../SecurityTest.java` | 29 | IrcSanitizer, PasswordObfuscator |
 | `E2ETest` | `test/src/.../E2ETest.java` | 28 | Pre-shared-key E2E codec, session integration |
 
-**Total: 233 tests**
+**Total: 255 tests**
 
 ## Test Framework
 

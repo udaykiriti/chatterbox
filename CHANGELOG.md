@@ -81,7 +81,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), SemVer.
   reads; integer token-bucket ceil (no FPU); allocation-free
   `indexOfIgnoreCase`, cached message timestamps, nick-colour memo,
   pre-folded nick lookup, forward `dumpTo`, lazy `LineReader` vectors
-- Full suite (233 tests) verified green after every change; app compiles at
+- Full suite (255 tests) verified green after every change; app compiles at
   device language level 1.3 / class level 1.1; gateway verified live
   (auth reject, TLS relay to Libera.Chat, `/healthz`)
 

@@ -49,7 +49,7 @@ Guide for developers: building, testing, debugging, and contributing to Chatterb
 ### Run All Tests (Desktop)
 ```bash
 ant test
-# Output: 238 tests, 0 failures
+# Output: 255 tests, 0 failures
 ```
 
 ### Run Single Test Class
@@ -172,7 +172,7 @@ LogStore.log(server, channel, timestamp, nick, message);
 ## Code Style & Conventions
 
 ### Java Version
-- **Source/Target:** 1.5 (MIDP 2.0 requirement)
+- **Source/Target:** 1.3/1.1 (MIDP 2.0 requirement)
 - **No:** generics, enums, varargs, enhanced for-loop, annotations
 - **Yes:** `StringBuilder`, `ArrayList` (but prefer arrays for performance)
 
@@ -285,7 +285,7 @@ Closes #42
 ```
 
 ### PR Checklist
-- [ ] `ant test` passes (238 tests)
+- [ ] `ant test` passes (255 tests)
 - [ ] `ant clean dist` produces JAR < 300 KB
 - [ ] New code has unit tests (if in proto/core)
 - [ ] No new warnings in build output
@@ -326,7 +326,7 @@ ant clean dist
 
 # 4. Verify
 ls -lh dist/chatterbox.jar  # < 300 KB
-ant test                    # 238 pass
+ant test                    # 255 pass
 
 # 5. Tag
 git tag -a v1.2.3 -m "Release 1.2.3"

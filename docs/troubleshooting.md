@@ -121,7 +121,7 @@ $WTK_HOME/bin/emulator
 **Causes:**
 | Cause | Fix |
 |-------|-----|
-| JDK too new (class file version) | Use `-source 1.5 -target 1.5` (build.xml does this) |
+| JDK too new (class file version) | Use `-source 1.3 -target 1.1` (build.xml does this) |
 | WTK version mismatch | Must be WTK 2.5.2 exactly |
 | ProGuard ran before preverify | Order: compile → preverify → proguard |
 
@@ -318,7 +318,7 @@ keytool -list -keystore $KEYSTORE -storepass $KEYSTORE_PASS
 | Check | Command/Action |
 |-------|----------------|
 | Build version | `/version` |
-| Test suite | `ant test` (238 pass) |
+| Test suite | `ant test` (255 pass) |
 | JAR size | `ls -lh dist/chatterbox.jar` (< 300 KB) |
 | Gateway logs | `journalctl -u chatterbox-gateway -n 100` |
 | Phone OS | S60 3rd/5th or S40 3rd/5th |

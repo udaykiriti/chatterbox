@@ -30,7 +30,7 @@ export PROGUARD_HOME=/opt/proguard7.4
 
 # 3. Verify build & tests
 ant clean dist test
-# Should produce: dist/chatterbox.jar (< 300 KB), 129 tests pass
+# Should produce: dist/chatterbox.jar (< 300 KB), 255 tests pass
 
 # 4. Create feature branch
 git checkout -b feature/awesome-thing
@@ -89,7 +89,7 @@ Fixes #128
 ```bash
 # Full test suite
 ant test
-# Must show: Tests run: 129, Failures: 0, Errors: 0
+# Must show: Tests run: 255, Failures: 0, Errors: 0
 
 # Release build
 ant clean dist
@@ -133,7 +133,7 @@ public class FloodQueueTest extends TestCase {
 ##  Code Style
 
 ### Java Version Constraints
-- **Source/Target:** 1.5 (MIDP 2.0)
+- **Source/Target:** 1.3/1.1 (MIDP 2.0 / CLDC 1.1)
 - **Forbidden:** Generics, enums, varargs, enhanced for, annotations, lambdas, streams
 - **Allowed:** `StringBuilder`, arrays, `Vector`/`Hashtable` (prefer arrays)
 
@@ -188,7 +188,7 @@ Display.getDisplay(midlet).callSerially(() -> chatView.append(msg));
 ##  PR Checklist
 
 ### Code Quality
-- [ ] `ant test` passes (129 tests)
+- [ ] `ant test` passes (255 tests)
 - [ ] `ant clean dist` produces JAR < 300 KB
 - [ ] No new compiler warnings
 - [ ] ProGuard keeps rules updated if new classes added

@@ -32,7 +32,7 @@ chatterbox/
 │   ├── crypto/                   # E2E encryption primitives
 │   └── ui/                       # LCDUI screens + custom Canvas
 ├── stub/                         # MIDP/CLDC API stubs for desktop compile
-├── test/                         # Test suite (233 tests, 7 suites)
+├── test/                         # Test suite (255 tests, 7 suites)
 │   ├── shim/junit/framework/     # Minimal JUnit 3 shim
 │   └── src/com/chatterbox/test/  # Test classes
 ├── gateway/                      # Python TLS relay server
@@ -336,7 +336,7 @@ ant dist
 ## CI Pipeline
 
 GitHub Actions (`.github/workflows/ci.yml`):
-- **Java tests**: Compiles stubs + midlet + tests, runs 233 tests on JDK 21
+- **Java tests**: Compiles stubs + midlet + tests, runs 255 tests on JDK 21
 - **Gateway**: Syntax check on Python 3.12
 - Triggers: every push to `main`, every PR to `main`
 

@@ -26,7 +26,7 @@ ant sign           # Sign JAR
 ## Test Commands
 
 ```bash
-ant test                                    # All 233 tests
+ant test                                    # All 255 tests
 java -cp build/classes:build/tests com.chatterbox.test.TestMain
 java -cp build/classes:build/tests com.chatterbox.test.ProtocolParserTest
 java -cp build/classes:build/tests com.chatterbox.test.CryptoTest

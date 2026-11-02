@@ -83,7 +83,7 @@ test:
     [junit] Tests run: 31, Failures: 0, Errors: 0, Time elapsed: 0.2 sec
     [junit] Running com.chatterbox.test.SessionTest
     [junit] Tests run: 83, Failures: 0, Errors: 0, Time elapsed: 0.4 sec
-    [junit] Tests run: 238, Failures: 0, Errors: 0
+    [junit] Tests run: 255, Failures: 0, Errors: 0
 ```
 
 ### 2. Full Release Build (Requires WTK)
@@ -147,8 +147,8 @@ ant install-emu
 
 ```xml
 <!-- Source/target compatibility -->
-<property name="javac.source" value="1.5"/>
-<property name="javac.target" value="1.5"/>
+<property name="javac.source" value="1.3"/>
+<property name="javac.target" value="1.1"/>
 
 <!-- WTK paths (auto-detected from WTK_HOME) -->
 <property name="wtk.lib" value="${env.WTK_HOME}/lib"/>
@@ -205,7 +205,7 @@ ant test -Dtest.verbose=true
 | `SecurityTest` | 29 | Sanitizer, password obfuscation |
 | `E2ETest` | 24 | Pre-shared-key E2E codec + integration |
 
-Total: Total: Total: **238 tests**, all must pass.
+Total: **255 tests**, all must pass.
 
 ### Testing Without WTK (Desktop)
 
@@ -282,7 +282,7 @@ $WTK_HOME/bin/emulator -Xdebug -Xrunjdwp:transport=dt_socket,server=y,suspend=n,
 Before releasing:
 
 - [ ] `ant clean dist` completes without warnings
-- [ ] `ant test` → 238 tests pass
+- [ ] `ant test` → 255 tests pass
 - [ ] `dist/chatterbox.jar` < 300 KB
 - [ ] `dist/chatterbox.jad` has correct `MIDlet-Jar-Size` and `MIDlet-Jar-URL`
 - [ ] Tested on WTK emulator: connects, joins, chats

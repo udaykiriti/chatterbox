@@ -19,7 +19,7 @@ This directory contains specialized skill guides for working with the Chatterbox
 | [gateway.md](gateway.md) | Python TLS relay server |
 | [ui.md](ui.md) | LCDUI screens and custom Canvas chat view |
 | [rms.md](rms.md) | Persistent storage via RecordStore |
-| [net.md](network.md) | IRC connections, flood control, reconnection |
+| [net.md](net.md) | IRC connections, flood control, reconnection |
 | [stub.md](stub.md) | MIDP/CLDC API stubs for desktop compilation |
 | [session.md](session.md) | Session management and command processing |
 | [emulator.md](emulator.md) | Testing with Sun WTK or Nokia S60 emulator |

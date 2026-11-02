@@ -92,6 +92,19 @@
     </not>
   </condition>
 
+  <!-- ProGuard present -->
+  <condition property="proguard.present">
+    <and>
+      <isset property="proguard.home"/>
+      <available file="${proguard.home}/lib/proguard.jar"/>
+    </and>
+  </condition>
+  <condition property="proguard.absent">
+    <not>
+      <isset property="proguard.present"/>
+    </not>
+  </condition>
+
   <target name="compile" depends="compile-desktop,compile-device"/>
 
   <!-- Device path: WTK bootclasspath + MIDP bytecode levels -->
@@ -149,26 +162,27 @@
   </target>
 
   <target name="preverify" depends="compile"
-          description="CLDC preverification (requires WTK preverify tool)">
+          description="CLDC preverification (requires WTK preverify tool)"
+          if="wtk.present">
     <condition property="preverify.cmd" value="preverify.exe" else="preverify">
       <os family="windows"/>
     </condition>
     <exec executable="${wtk.home}/bin/${preverify.cmd}" failonerror="true">
       <arg value="-classpath"/>
-      <path path="${lib.dir}/cldcapi11.jar:${lib.dir}/midpapi20.jar"/>
+      <arg value="${lib.dir}/cldcapi11.jar:${lib.dir}/midpapi20.jar"/>
       <arg value="-d"/>
       <arg value="${preverified.dir}"/>
       <arg value="${classes.dir}"/>
     </exec>
   </target>
 
-  <target name="obfuscate" depends="preverify"
-          description="ProGuard shrink + optimize + obfuscate">
-    <condition property="proguard.jar" value="${proguard.home}/lib/proguard.jar">
-      <available file="${proguard.home}/lib/proguard.jar"/>
-    </condition>
-    <fail message="Set PROGUARD_HOME or proguard.home property" unless="proguard.jar"/>
+  <target name="preverify-check" unless="wtk.present">
+    <echo message="Skipping preverify: set WTK_HOME (WTK 2.5.2) for device builds"/>
+  </target>
 
+  <target name="obfuscate" depends="preverify,preverify-check"
+          description="ProGuard shrink + optimize + obfuscate"
+          if="proguard.present">
     <java jar="${proguard.jar}" fork="true" maxmemory="256m">
       <arg value="-injars"/>
       <arg value="${preverified.dir}"/>
@@ -209,7 +223,15 @@
     </java>
   </target>
 
-  <target name="jar" depends="obfuscate" description="Create final JAR with manifest">
+  <target name="obfuscate-check" unless="proguard.present">
+    <echo message="Skipping ProGuard: set PROGUARD_HOME for release builds (JAR will be larger)"/>
+    <copy todir="${obfuscated.dir}">
+      <fileset dir="${classes.dir}" includes="**/*.class"/>
+      <fileset dir="${preverified.dir}" includes="**/*.class"/>
+    </copy>
+  </target>
+
+  <target name="jar" depends="obfuscate,obfuscate-check" description="Create final JAR with manifest">
     <jar destfile="${dist.dir}/chatterbox.jar" basedir="${obfuscated.dir}" compress="true">
       <manifest>
         <attribute name="MIDlet-Name" value="Chatterbox"/>
@@ -226,20 +248,13 @@
         <attribute name="MIDlet-Data-Size" value="51200"/>
         <!-- Security: MIDlet-Jar-RSA-SHA1 will be added by jarsigner -->
       </manifest>
-      <fileset dir="${obfuscated.dir}" includes="chatterbox.jar"/>
-      <zipfileset src="${obfuscated.dir}/chatterbox.jar" includes="**/*.class"/>
     </jar>
-    <echo message="JAR size: ${toKB:${dist.dir}/chatterbox.jar} KB"/>
+    <exec executable="sh" outputproperty="jar.size.kb">
+        <arg value="-c"/>
+        <arg value="echo $(( $(stat -c %s ${dist.dir}/chatterbox.jar) / 1024 ))"/>
+    </exec>
+    <echo message="JAR size: ${jar.size.kb} KB"/>
   </target>
-
-  <scriptdef name="toKB" language="javascript">
-    <attribute name="file"/>
-    <![CDATA[
-      var f = project.resolveFile(attributes.get("file"));
-      var kb = Math.round(f.length() / 1024);
-      project.setProperty("jar.size.kb", String.valueOf(kb));
-    ]]>
-  </scriptdef>
 
   <target name="jad" depends="jar" description="Generate JAD descriptor">
     <property name="jar.size" value="${jar.size.kb}"/>
