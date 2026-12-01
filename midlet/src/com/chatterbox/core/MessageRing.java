@@ -74,7 +74,9 @@ public final class MessageRing {
         }
         head = 0;
         size = 0;
-        // seq intentionally not reset: the view uses it as a change token.
+        // Advance (never reset) seq: the view uses it as a change token, so
+        // a clear must look like a change or the old lines stay on screen.
+        seq++;
     }
 
     /**

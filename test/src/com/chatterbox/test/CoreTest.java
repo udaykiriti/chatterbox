@@ -63,13 +63,13 @@ public class CoreTest extends TestCase {
         assertTrue(ring.sequence() > before);
     }
 
-    public void testRingClearKeepsSequence() {
+    public void testRingClearAdvancesSequence() {
         MessageRing ring = new MessageRing(2);
         ring.add(Message.server(0, "a"));
         long seq = ring.sequence();
         ring.clear();
         assertEquals(0, ring.size());
-        assertEquals(seq, ring.sequence());
+        assertTrue(ring.sequence() > seq);
     }
 
     public void testRingIgnoresNull() {
