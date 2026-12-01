@@ -370,7 +370,7 @@ public final class ChatterboxMIDlet extends MIDlet implements IrcEventListener {
             if (display != null) {
                 javax.microedition.lcdui.Alert a =
                         new javax.microedition.lcdui.Alert(title, body, null,
-                                javax.microedition.lcdui.Alert.ALERT_TIMEOUT);
+                                javax.microedition.lcdui.AlertType.INFO);
                 a.setTimeout(3000);
                 display.setCurrent(a, display.getCurrent());
             }

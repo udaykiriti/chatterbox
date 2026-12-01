@@ -7,6 +7,7 @@ import javax.microedition.lcdui.Displayable;
 import javax.microedition.lcdui.Font;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.TextBox;
+import javax.microedition.lcdui.TextField;
 
 import com.chatterbox.core.ChannelState;
 import java.util.Vector;
@@ -816,7 +817,7 @@ public final class ChatCanvas extends Canvas implements Runnable, CommandListene
 
     /** Build a TextBox seeded with the current input, for the "Write" command. */
     private void openWriteBox() {
-        final TextBox tb = new TextBox("Message", input.getText(), 480, TextBox.ANY);
+        final TextBox tb = new TextBox("Message", input.getText(), 480, TextField.ANY);
         tb.addCommand(new Command("Insert", Command.OK, 1));
         tb.setCommandListener(new CommandListener() {
             public void commandAction(Command c, Displayable d) {
@@ -887,7 +888,7 @@ public final class ChatCanvas extends Canvas implements Runnable, CommandListene
     private String searchTerm = "";
 
     private void openSearch() {
-        final TextBox tb = new TextBox("Search", searchTerm, 80, TextBox.ANY);
+        final TextBox tb = new TextBox("Search", searchTerm, 80, TextField.ANY);
         tb.addCommand(new Command("Find", Command.OK, 1));
         tb.setCommandListener(new CommandListener() {
             public void commandAction(Command c, Displayable d) {
@@ -967,7 +968,7 @@ public final class ChatCanvas extends Canvas implements Runnable, CommandListene
         try {
             javax.microedition.lcdui.Alert a =
                     new javax.microedition.lcdui.Alert("URL", url, null,
-                            javax.microedition.lcdui.Alert.ALERT_TIMEOUT);
+                            javax.microedition.lcdui.AlertType.INFO);
             a.setTimeout(6000);
             midlet.getDisplay().setCurrent(a, this);
         } catch (Throwable t) {

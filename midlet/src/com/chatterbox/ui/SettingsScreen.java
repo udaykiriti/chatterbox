@@ -333,13 +333,13 @@ public final class SettingsScreen extends Form implements CommandListener {
     private void doExport() {
         byte[] data = store.exportProfiles(midlet.getServerList().getProfiles());
         String s = com.chatterbox.proto.Utf8.decode(data);
-        javax.microedition.lcdui.Alert a = new javax.microedition.lcdui.Alert("Export", s.substring(0, Math.min(s.length(), 2000)), null, javax.microedition.lcdui.Alert.ALERT_TIMEOUT);
+        javax.microedition.lcdui.Alert a = new javax.microedition.lcdui.Alert("Export", s.substring(0, Math.min(s.length(), 2000)), null, javax.microedition.lcdui.AlertType.INFO);
         a.setTimeout(10000);
         midlet.getDisplay().setCurrent(a, this);
     }
 
     private void doImport() {
-        final TextBox tb = new TextBox("Import (paste export text)", "", 8000, TextBox.ANY);
+        final TextBox tb = new TextBox("Import (paste export text)", "", 8000, TextField.ANY);
         tb.addCommand(new Command("Import", Command.OK, 1));
         tb.setCommandListener(new CommandListener() {
             public void commandAction(Command c, Displayable d) {

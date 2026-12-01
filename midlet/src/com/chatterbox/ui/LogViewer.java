@@ -100,7 +100,7 @@ public final class LogViewer extends Form implements CommandListener {
     }
 
     private void openFilter() {
-        final TextBox tb = new TextBox("Filter (empty shows all)", filterTerm, 64, TextBox.ANY);
+        final TextBox tb = new TextBox("Filter (empty shows all)", filterTerm, 64, TextField.ANY);
         tb.addCommand(new Command("Apply", Command.OK, 1));
         tb.setCommandListener(new CommandListener() {
             public void commandAction(Command c, Displayable d) {
