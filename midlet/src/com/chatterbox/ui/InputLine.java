@@ -176,7 +176,7 @@ public final class InputLine {
         while (end < buf.length() && buf.charAt(end) != ' ') {
             end++;
         }
-        return buf.substring(start, end);
+        return buf.toString().substring(start, end);
     }
 
     public int wordStart() {
@@ -212,11 +212,13 @@ public final class InputLine {
             completionIndex = (completionIndex + 1) % matches.length;
         } else {
             completions = matches;
-            completionPrefix = buf.substring(start, caret);
+            completionPrefix = buf.toString().substring(start, caret);
             completionIndex = 0;
         }
         String chosen = matches[completionIndex];
-        buf.replace(start, caret, chosen);
+        // CLDC StringBuffer has no replace(); delete + insert is equivalent.
+        buf.delete(start, caret);
+        buf.insert(start, chosen);
         caret = start + chosen.length();
         return true;
     }

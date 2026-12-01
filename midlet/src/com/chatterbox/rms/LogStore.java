@@ -143,7 +143,7 @@ public final class LogStore {
                 break;
             }
         }
-        return sb.length() > maxChars ? sb.substring(0, maxChars) : sb.toString();
+        return sb.length() > maxChars ? sb.toString().substring(0, maxChars) : sb.toString();
     }
 
     public synchronized void clear() {
