@@ -104,19 +104,10 @@ public final class Cap {
             return -1;
         }
         // Format: @time=2024-01-15T12:34:56.789Z;other=val
-        int idx = tags.indexOf("time=");
-        if (idx < 0) {
+        String ts = tagValue(tags, "time");
+        if (ts == null) {
             return -1;
         }
-        idx += 5; // skip "time="
-        int end = tags.indexOf(';', idx);
-        if (end < 0) {
-            end = tags.indexOf(' ', idx);
-        }
-        if (end < 0) {
-            end = tags.length();
-        }
-        String ts = tags.substring(idx, end);
         return parseIso8601(ts);
     }
 
@@ -149,53 +140,69 @@ public final class Cap {
                 }
                 ms = Integer.parseInt(frac);
             }
-            java.util.Calendar cal = java.util.Calendar.getInstance();
-            cal.set(year, month, day, hour, min, sec);
-            cal.set(java.util.Calendar.MILLISECOND, ms);
-            return cal.getTimeInMillis();
-        } catch (Exception e) {
+            if (month < 0 || month > 11 || day < 1 || day > 31 || hour > 23
+                    || min > 59 || sec > 60 || hour < 0 || min < 0 || sec < 0) {
+                return -1;
+            }
+            // server-time is always UTC. Compute epoch millis directly rather
+            // than via Calendar: CLDC lacks Calendar.set(y,m,d,h,m,s), keeps
+            // getTimeInMillis() protected, and Calendar would apply local TZ.
+            long days = daysFromCivil(year, month + 1, day);
+            return ((days * 24 + hour) * 60 + min) * 60000L + sec * 1000L + ms;
+        } catch (NumberFormatException e) {
             return -1;
         }
     }
 
+    /** Days since 1970-01-01 for a proleptic Gregorian date (Howard Hinnant's algorithm). */
+    private static long daysFromCivil(int y, int m, int d) {
+        if (m <= 2) {
+            y -= 1;
+        }
+        int era = (y >= 0 ? y : y - 399) / 400;
+        int yoe = y - era * 400;
+        int mp = (m + 9) % 12;
+        int doy = (153 * mp + 2) / 5 + d - 1;
+        int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        return (long) era * 146097 + doe - 719468;
+    }
+
     /** Parse account name from account-notify/extended-join tag. */
     public static String parseAccount(String tags) {
-        if (tags == null || !tags.startsWith("@")) {
-            return null;
-        }
-        int idx = tags.indexOf("account=");
-        if (idx < 0) {
-            return null;
-        }
-        idx += 8;
-        int end = tags.indexOf(';', idx);
-        if (end < 0) {
-            end = tags.indexOf(' ', idx);
-        }
-        if (end < 0) {
-            end = tags.length();
-        }
-        String acc = tags.substring(idx, end);
-        return "*".equals(acc) ? null : acc; // * means no account
+        String acc = tagValue(tags, "account");
+        return (acc == null || "*".equals(acc)) ? null : acc; // * means no account
     }
 
     /** Parse batch label from @batch= tag. */
     public static String parseBatch(String tags) {
+        return tagValue(tags, "batch");
+    }
+
+    /**
+     * Value of an exact tag key in an IRCv3 tag block ("@k1=v1;k2=v2 ..."),
+     * or null if absent. Matches whole keys only, so "time" does not match
+     * "+example/time", and stops at the first space so the message body is
+     * never read as part of a tag.
+     */
+    private static String tagValue(String tags, String key) {
         if (tags == null || !tags.startsWith("@")) {
             return null;
         }
-        int idx = tags.indexOf("batch=");
-        if (idx < 0) {
-            return null;
+        int blockEnd = tags.indexOf(' ');
+        if (blockEnd < 0) {
+            blockEnd = tags.length();
         }
-        idx += 6;
-        int end = tags.indexOf(';', idx);
-        if (end < 0) {
-            end = tags.indexOf(' ', idx);
+        int pos = 1;
+        int klen = key.length();
+        while (pos < blockEnd) {
+            int semi = tags.indexOf(';', pos);
+            int tagEnd = (semi < 0 || semi > blockEnd) ? blockEnd : semi;
+            if (tagEnd - pos > klen && tags.charAt(pos + klen) == '='
+                    && tags.regionMatches(false, pos, key, 0, klen)) {
+                return tags.substring(pos + klen + 1, tagEnd);
+            }
+            pos = tagEnd + 1;
         }
-        if (end < 0) {
-            end = tags.length();
-        }
-        return tags.substring(idx, end);
+        return null;
     }
 }

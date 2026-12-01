@@ -2,7 +2,9 @@ package com.chatterbox.test;
 
 import java.util.Vector;
 
+import com.chatterbox.proto.Cap;
 import com.chatterbox.proto.Ctcp;
+import com.chatterbox.proto.Dcc;
 import com.chatterbox.proto.IrcCodec;
 import com.chatterbox.proto.IrcLine;
 import com.chatterbox.proto.IrcParser;
@@ -313,5 +315,74 @@ public class ProtocolParserTest extends TestCase {
         assertTrue(Numeric.isHandled("433"));
         assertTrue(Numeric.isHandled("353"));
         assertTrue(Numeric.isHandled("366"));
+    }
+
+    // ------------------------------------------------------------------
+    // DCC offers
+    // ------------------------------------------------------------------
+
+    public void testDccOfferDecimalIp() {
+        Dcc.DccOffer o = Dcc.parseOffer("DCC SEND file.txt 3232235777 5000 1234");
+        assertNotNull(o);
+        assertEquals(Dcc.TYPE_SEND, o.type);
+        assertEquals("file.txt", o.filename);
+        assertEquals("192.168.1.1", o.getIpString());
+        assertEquals(5000, o.port);
+        assertEquals(1234L, o.size);
+    }
+
+    public void testDccOfferDottedIp() {
+        Dcc.DccOffer o = Dcc.parseOffer("DCC CHAT chat 10.0.0.42 6000");
+        assertNotNull(o);
+        assertEquals(Dcc.TYPE_CHAT, o.type);
+        assertEquals("10.0.0.42", o.getIpString());
+        assertEquals(6000, o.port);
+    }
+
+    public void testDccOfferMalformedDoesNotThrow() {
+        assertEquals(0L, Dcc.parseOffer("DCC SEND f 1.2.x.4 5000").ip);
+        assertEquals(0L, Dcc.parseOffer("DCC SEND f 1.2.3.256 5000").ip);
+        assertEquals(0L, Dcc.parseOffer("DCC SEND f 1.2.3 5000").ip);
+        assertEquals(0L, Dcc.parseOffer("DCC SEND f 1..3.4 5000").ip);
+        assertEquals(0L, Dcc.parseOffer("DCC SEND f 1.2.3.4.5 5000").ip);
+        Dcc.DccOffer o = Dcc.parseOffer("DCC SEND f 1.2.3.4 99999 notanumber");
+        assertEquals(0, o.port);
+        assertEquals(0L, o.size);
+        assertNull(Dcc.parseOffer("DCC SEND f"));
+        assertNull(Dcc.parseOffer("NOTDCC a b c"));
+    }
+
+    // ------------------------------------------------------------------
+    // IRCv3 tags
+    // ------------------------------------------------------------------
+
+    public void testServerTimeIsUtc() {
+        // 2024-01-15T12:34:56.789Z == 1705322096789 ms since epoch
+        assertEquals(1705322096789L, Cap.parseServerTime("@time=2024-01-15T12:34:56.789Z"));
+        assertEquals(1705322096000L, Cap.parseServerTime("@time=2024-01-15T12:34:56Z"));
+        assertEquals(0L, Cap.parseServerTime("@time=1970-01-01T00:00:00.000Z"));
+        // Leap day
+        assertEquals(951782400000L, Cap.parseServerTime("@time=2000-02-29T00:00:00Z"));
+    }
+
+    public void testServerTimeRejectsJunk() {
+        assertEquals(-1L, Cap.parseServerTime("@time=garbage"));
+        assertEquals(-1L, Cap.parseServerTime("@time=2024-13-01T00:00:00Z"));
+        assertEquals(-1L, Cap.parseServerTime("@msgid=1"));
+        assertEquals(-1L, Cap.parseServerTime(null));
+    }
+
+    public void testTagKeyMustMatchExactly() {
+        assertEquals(-1L, Cap.parseServerTime("@+example/time=2024-01-15T12:34:56Z"));
+        assertEquals(1705322096000L,
+                Cap.parseServerTime("@+example/time=x;time=2024-01-15T12:34:56Z"));
+        assertNull(Cap.parseAccount("@myaccount=bob"));
+        assertEquals("bob", Cap.parseAccount("@msgid=1;account=bob"));
+        assertNull(Cap.parseAccount("@account=*"));
+    }
+
+    public void testTagValueStopsAtMessageBody() {
+        assertEquals("ref1", Cap.parseBatch("@batch=ref1 :n!u@h PRIVMSG #c :a;b"));
+        assertNull(Cap.parseAccount("@msgid=1 :n!u@h PRIVMSG #c :account=evil"));
     }
 }

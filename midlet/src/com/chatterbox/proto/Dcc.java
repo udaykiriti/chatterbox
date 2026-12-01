@@ -38,21 +38,23 @@ public final class Dcc {
         if (ctcpBody == null) {
             return null;
         }
-        java.util.Vector v = com.chatterbox.core.Str.words(ctcpBody);
-        String[] parts = new String[v.size()];
-        for (int i = 0; i < parts.length; i++) parts[i] = (String) v.elementAt(i);
-        if (parts.length < 4) {
+        Vector parts = words(ctcpBody);
+        if (parts.size() < 4) {
             return null;
         }
-        String type = parts[0].toUpperCase();
+        String type = ((String) parts.elementAt(0)).toUpperCase();
         if (!type.equals("DCC")) {
             return null;
         }
-        String subType = parts[1].toUpperCase();
-        String filename = parts[2];
-        String ipStr = parts[3];
-        int port = com.chatterbox.core.Str.parseInt(parts.length > 4 ? parts[4] : "0", 0);
-        long size = parts.length > 5 ? Long.parseLong(parts[5]) : 0;
+        String subType = ((String) parts.elementAt(1)).toUpperCase();
+        String filename = (String) parts.elementAt(2);
+        String ipStr = (String) parts.elementAt(3);
+        long portL = parts.size() > 4 ? parseLongSafe((String) parts.elementAt(4)) : 0;
+        int port = (portL >= 0 && portL <= 65535) ? (int) portL : 0;
+        long size = parts.size() > 5 ? parseLongSafe((String) parts.elementAt(5)) : 0;
+        if (size < 0) {
+            size = 0;
+        }
 
         int t = TYPE_SEND;
         if (subType.equals("CHAT")) {
@@ -72,26 +74,79 @@ public final class Dcc {
         return offer;
     }
 
-    /** Parse "1234567890" or "192.168.1.1" into long IP. */
-    private static long parseIp(String s) {
-        if (s == null) {
-            return 0;
+    /** Split on spaces, skipping empty tokens. Kept local so proto/ has no core/ deps. */
+    private static Vector words(String s) {
+        Vector v = new Vector();
+        int len = s.length();
+        int i = 0;
+        while (i < len) {
+            while (i < len && s.charAt(i) == ' ') {
+                i++;
+            }
+            int start = i;
+            while (i < len && s.charAt(i) != ' ') {
+                i++;
+            }
+            if (i > start) {
+                v.addElement(s.substring(start, i));
+            }
         }
-        // If it's already a number (some IRCds send long IP)
+        return v;
+    }
+
+    /** Long.parseLong that returns -1 instead of throwing on peer-supplied junk. */
+    private static long parseLongSafe(String s) {
         try {
             return Long.parseLong(s);
         } catch (NumberFormatException e) {
-            // Parse dotted quad
-            String[] octets = s.split("\\.");
-            if (octets.length == 4) {
-                long ip = 0;
-                for (int i = 0; i < 4; i++) {
-                    ip = (ip << 8) | (Long.parseLong(octets[i]) & 0xFF);
-                }
-                return ip;
-            }
+            return -1;
         }
-        return 0;
+    }
+
+    /** Parse "1234567890" or "192.168.1.1" into long IP. Returns 0 if malformed. */
+    private static long parseIp(String s) {
+        if (s == null || s.length() == 0) {
+            return 0;
+        }
+        if (s.indexOf('.') >= 0) {
+            return parseDottedQuad(s);
+        }
+        // Some clients send the IP as a single decimal number.
+        long ip = parseLongSafe(s);
+        return (ip >= 0 && ip <= 0xFFFFFFFFL) ? ip : 0;
+    }
+
+    /** Parse "a.b.c.d" without String.split (absent on CLDC). Returns 0 if malformed. */
+    private static long parseDottedQuad(String s) {
+        long ip = 0;
+        int octets = 0;
+        int start = 0;
+        int len = s.length();
+        while (start <= len) {
+            int dot = s.indexOf('.', start);
+            int end = dot < 0 ? len : dot;
+            if (end == start || end - start > 3 || octets == 4) {
+                return 0;
+            }
+            int v = 0;
+            for (int i = start; i < end; i++) {
+                char c = s.charAt(i);
+                if (c < '0' || c > '9') {
+                    return 0;
+                }
+                v = v * 10 + (c - '0');
+            }
+            if (v > 255) {
+                return 0;
+            }
+            ip = (ip << 8) | v;
+            octets++;
+            if (dot < 0) {
+                break;
+            }
+            start = dot + 1;
+        }
+        return octets == 4 ? ip : 0;
     }
 
     /** Format IP long as dotted quad. */
@@ -134,7 +189,12 @@ public final class Dcc {
         public String errorMessage;
         public java.io.InputStream in;
         public java.io.OutputStream out;
-        public java.net.Socket socket;
+        /**
+         * Platform connection handle (a javax.microedition.io.SocketConnection
+         * on device). Typed as Object so proto/ stays free of MIDP deps;
+         * java.net.Socket does not exist on CLDC.
+         */
+        public Object connection;
 
         public long getSpeed() {
             long elapsed = System.currentTimeMillis() - startTime;
