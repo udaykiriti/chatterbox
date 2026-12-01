@@ -2,395 +2,342 @@
 
 # Chatterbox
 
-### IRC client for Nokia S60 / Series 40 (MIDP 2.0)
+**An IRC client for classic Nokia QWERTY phones.**
 
-A production-ready IRC client for classic Nokia QWERTY phones (E63, E71, E72, C3)
-running Symbian S60 3rd/5th Edition or Series 40 — with pre-shared-key
-end-to-end encryption and a companion TLS gateway for modern networks.
+Runs on the E63, E71, E72, C3 and friends (Symbian S60 3rd/5th Edition and Series 40),
+with end-to-end encryption and an optional TLS gateway so old phones can still reach modern IRC networks.
 
 ![platform](https://img.shields.io/badge/platform-Java_ME-orange?style=for-the-badge)
 ![MIDP](https://img.shields.io/badge/MIDP-2.0-blue?style=for-the-badge)
 ![CLDC](https://img.shields.io/badge/CLDC-1.1-green?style=for-the-badge)
-![tests](https://img.shields.io/badge/tests-255_passing-brightgreen?style=for-the-badge)
+![tests](https://img.shields.io/badge/tests-263_passing-brightgreen?style=for-the-badge)
 ![jar](https://img.shields.io/badge/JAR-<300KB-purple?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.11+-yellow?style=for-the-badge)
 ![license](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
 
-![ci](https://github.com/udaykiriti/chatterbox/actions/workflows/ci.yml/badge.svg)
-![gateway](https://github.com/udaykiriti/chatterbox/actions/workflows/gateway-test.yml/badge.svg)
-![docs](https://github.com/udaykiriti/chatterbox/actions/workflows/docs.yml/badge.svg)
-![boot](https://github.com/udaykiriti/chatterbox/actions/workflows/emulator-boot.yml/badge.svg)
-![build](https://github.com/udaykiriti/chatterbox/actions/workflows/build.yml/badge.svg)
+[![ci](https://github.com/udaykiriti/chatterbox/actions/workflows/ci.yml/badge.svg)](https://github.com/udaykiriti/chatterbox/actions/workflows/ci.yml)
+[![gateway](https://github.com/udaykiriti/chatterbox/actions/workflows/gateway-test.yml/badge.svg)](https://github.com/udaykiriti/chatterbox/actions/workflows/gateway-test.yml)
+[![docs](https://github.com/udaykiriti/chatterbox/actions/workflows/docs.yml/badge.svg)](https://github.com/udaykiriti/chatterbox/actions/workflows/docs.yml)
+[![boot](https://github.com/udaykiriti/chatterbox/actions/workflows/emulator-boot.yml/badge.svg)](https://github.com/udaykiriti/chatterbox/actions/workflows/emulator-boot.yml)
+[![build](https://github.com/udaykiriti/chatterbox/actions/workflows/build.yml/badge.svg)](https://github.com/udaykiriti/chatterbox/actions/workflows/build.yml)
+
+[Quick start](#quick-start) · [Install on a phone](#install-on-a-phone) · [Gateway](#gateway-tls-relay) · [Key map](#key-map) · [Security](#security) · [Docs](docs/)
 
 </div>
 
 ---
 
+## Why
+
+Nokia's E-series keyboards are still some of the best ever put on a phone, but the stock
+software can't talk to today's IRC networks: TLS stacks are outdated, certificate stores have
+expired, and the heap is about 1 MB. Chatterbox is a full IRC client built to fit those limits.
+Where the phone can't do modern TLS itself, a small Python relay does it on the phone's behalf.
+
 ## Features
 
-| Area | Details |
-|------|---------|
-| **Network** | Multiple server profiles (RMS), TLS-first with plain fallback via gateway, exponential backoff reconnect (2 s → 60 s), 30 s-throttled keepalive PING, lag display |
-| **Protocol** | Full RFC 2812 parser, PING/PONG, PRIVMSG/NOTICE, JOIN/PART/QUIT/NICK/KICK/MODE/TOPIC, numerics 001/332/353/366/433/401-404/ERROR, CTCP ACTION + VERSION reply |
-| **Session** | Per-channel ring buffer (200 lines), nick lists with modes (@ + % & ~ !), unread/highlight badges, private message tabs |
-| **UI (LCDUI + Canvas)** | Server/channel list with badges, word-wrapped chat canvas with scrollback (up/down), nick colours, timestamps toggle, highlight on own nick, inline input with Tab nick completion, wrap-around search with match feedback, softkey menus, vibrate+beep on mention/PM |
+| Area | What you get |
+|------|--------------|
+| **Network** | Multiple server profiles; TLS first, with fallback to the gateway; exponential reconnect backoff (2 s → 60 s); keepalive PING with lag display |
+| **Protocol** | RFC 2812 parser, PING/PONG, PRIVMSG/NOTICE, JOIN/PART/QUIT/NICK/KICK/MODE/TOPIC, common numerics, CTCP ACTION and VERSION, IRCv3 CAP negotiation |
+| **Chat** | 200-line scrollback per window, nick lists with modes (`~ & @ % +`), unread and highlight badges, private message tabs |
+| **UI** | Word-wrapped chat canvas, nick colours, optional timestamps, Tab nick completion, wrap-around search, vibrate + beep on mention/PM, 4 themes (Dark / Light / High-contrast / Amber) |
 | **Commands** | `/join` `/part` `/msg` `/me` `/nick` `/topic` `/quit` `/query` `/whois` `/clear` `/away` `/back` `/cycle` `/names` `/kick` `/mode` `/who` `/raw` `/e2e` `/theme` `/help` `/close` |
-| **E2E (pre-shared-key)** | ChaCha20-Poly1305 (RFC 8439) from a per-profile passphrase set in Settings, `/e2e` status + key fingerprint (`12AB CD34 EF56 78CD`) to verify peers, AAD bound to sender+target, long texts auto-chunked, unreadable payloads render as placeholders |
-| **E2E ratchet (private chats)** | Double Ratchet over the same passphrase — no handshake, first speaker generates fresh DH against the peer's deterministic key; forward secrecy from the first reply, restart self-heals, `E2E:2:` wire format, v1 still decodes; channels stay on v1 (no IRC fan-out primitive) |
-| **Robustness** | All I/O in try/catch, malformed lines never crash, backgrounding via pauseApp/startApp keeps socket alive, clean QUIT on exit |
-| **Extras** | Local RMS scrollback log with term filter, URL detection, 4 themes (Dark / Light / High-contrast / Amber), < 300 KB JAR |
+| **E2E encryption** | ChaCha20-Poly1305 (RFC 8439) keyed from a per-profile passphrase; `/e2e` shows a key fingerprint (`12AB CD34 EF56 78CD`) for verifying peers |
+| **E2E ratchet** | Private chats use a Double Ratchet for forward secrecy from the first reply, and recover automatically if a peer restarts. Channels stay on the simpler v1 scheme |
+| **Robustness** | Malformed lines never crash the client; the socket stays alive while backgrounded; QUIT is sent cleanly on exit |
+| **Extras** | Local scrollback log with filter, URL detection, profile export/import, JAR under 300 KB |
 
 ---
 
-## Continuous Integration
+## Quick start
 
-Every push and pull request runs five workflows:
+You need **JDK 8 or newer**. Ant is optional: the commands below are exactly what CI runs.
 
-| Workflow | What it proves |
-|----------|----------------|
-| **CI** | `javac` compile of stubs + app + tests, then the full **255-test** suite on JDK 21; gateway syntax check on Python 3.12 |
-| **Gateway functional test** | Boots the real gateway against a self-signed-TLS fake ircd: auth reject, greeting relay, PONG upstream, NICK/USER relay, PRIVMSG echo round-trip, `/healthz` |
-| **Docs build check** | Strict `mkdocs build` so documentation changes can never break the site |
-| **Emulator boot test** | Compiles with ECJ, packages JAR/JAD, and boots the MIDlet headless (MicroEmulator `-Xautotest` under Xvfb) — guards the startup-crash class of bug |
-| **Full build** | Compile, test, package versioned JAR/JAD (tags stamp the version), upload artifacts |
+```bash
+git clone git@github.com:udaykiriti/chatterbox.git
+cd chatterbox
+
+# Run the test suite (263 tests, ~1 s)
+ant test
+```
+
+<details>
+<summary>No Ant? Run the tests with plain <code>javac</code></summary>
+
+```bash
+mkdir -p build/stub build/classes build/tests
+javac -encoding UTF-8 -d build/stub $(find stub -name '*.java')
+javac -encoding UTF-8 -cp build/stub -d build/classes $(find midlet/src -name '*.java')
+javac -encoding UTF-8 -cp build/classes:build/stub -d build/tests $(find test/shim test/src -name '*.java')
+java -cp build/classes:build/tests com.chatterbox.test.TestMain
+```
+</details>
+
+### Try it in an emulator
+
+You can boot the app on your desktop in [MicroEmulator](https://github.com/barteo/microemu)
+without the Nokia SDK. The CI boot test does exactly this:
+
+```bash
+.github/emulator-boot-test.sh /tmp/cb-emu      # builds app.jar and boots it headless
+java -cp /tmp/cb-emu/me.jar:/tmp/cb-emu/app.jar \
+     org.microemu.app.Main com.chatterbox.ui.ChatterboxMIDlet   # opens a window
+```
 
 > [!NOTE]
-> The packaged CI artifacts are **not** phone-installable releases: device builds still need
-> WTK `preverify` and ProGuard, which run manually before a device release.
+> MicroEmulator runs on a desktop JVM and is more forgiving than a real handset. Use it
+> to check that the app boots and the screens work, then confirm on a device or in the
+> WTK / Nokia SDK emulator.
 
 ---
 
-## Performance (low-end devices)
+## Building for a device
 
-Designed for interpreted KVM with ~1 MB heap — no JIT, no FPU:
-
-| Area | Optimization |
-|------|--------------|
-| **Rendering** | Cached fonts/metrics/header, scrollback re-wrapped only on new messages, one coalesced repaint per event, slow pump while backgrounded |
-| **Battery** | Writer thread sleeps 250 ms active / 1 s idle, one clock read per loop, integer token-bucket math |
-| **Memory** | Allocation-free case-insensitive search, cached timestamps, nick-colour memo, forward log dump (was O(n²)) |
-| **E2E cost** | Measured ~13 µs encrypt / ~6 µs decrypt per 200-char message on desktop — low single-digit ms on device hardware, plaintext traffic untouched |
-
----
-
-## Project Structure
-
-```
-chatterbox/
-├── midlet/
-│   └── src/com/chatterbox/
-│       ├── proto/     # Protocol layer (no UI, no MicroEdition) — unit-testable
-│       ├── core/      # Session state, events, string helpers, commands, themes
-│       ├── net/       # Connection, flood control, reconnect logic
-│       ├── rms/       # Profiles, settings, local log (RecordStore)
-│       └── ui/        # LCDUI screens + custom Canvas chat view
-├── test/
-│   ├── shim/          # Minimal JUnit 3 shim (no external deps)
-│   └── src/com/chatterbox/test/
-│       ├── ProtocolParserTest.java
-│       ├── CoreTest.java
-│       ├── SessionTest.java
-│       ├── CryptoTest.java
-│       ├── X25519Test.java
-│       ├── SecurityTest.java
-│       └── E2ETest.java
-├── gateway/
-│   ├── server.py      # Python 3.11 asyncio TLS relay
-│   ├── test_gateway.py# Functional relay test (stdlib only)
-│   ├── Dockerfile
-│   └── deploy/chatterbox-gateway.service  # systemd unit
-├── .github/
-│   ├── workflows/     # ci, gateway-test, docs, emulator-boot, build
-│   └── emulator-boot-test.sh  # Headless MIDlet boot test
-├── stub/              # MIDP/CLDC API stubs for desktop compilation
-├── build.xml          # Ant build (compile → preverify → ProGuard → JAR/JAD)
-└── README.md          # This file
-```
-
----
-
-## Build Requirements
-
-| Tool | Version | Purpose |
-|------|---------|---------|
-| **JDK** | 8–21 | Desktop compilation & tests (`ant test` — modern JDKs use the desktop path) |
+| Tool | Version | Needed for |
+|------|---------|------------|
+| **JDK** | 8–21 | Compiling and tests. Device builds need a JDK 8 toolchain to target 1.3 / CLDC 1.1 |
 | **Apache Ant** | 1.10+ | Build orchestration |
-| **Sun WTK 2.5.2** | (or Nokia S60 SDK) | Device builds only: `preverify`, `midpapi20.jar`, `cldcapi11.jar`, emulator (needs a JDK 8 toolchain for the 1.3/1.1 levels) |
-| **ProGuard** | 7.x+ | Shrink/optimize/obfuscate (optional but recommended) |
-| **Python** | 3.11+ | Gateway server |
-
-Set these as environment variables or pass to Ant:
-```bash
-export WTK_HOME=/opt/WTK2.5.2           # required for preverify + emulator
-export PROGUARD_HOME=/opt/proguard7.4   # optional
-export KEYSTORE=my.keystore             # for signing
-export KEY_ALIAS=myalias
-export KEYSTORE_PASS=storepass
-export KEY_PASS=keypass
-```
-
----
-
-## Build Commands
+| **Sun WTK 2.5.2** (or Nokia S60 SDK) | — | `preverify`, `cldcapi11.jar`, `midpapi20.jar`, emulator |
+| **ProGuard** | 7.x+ | Shrinking and obfuscation, which keeps the JAR under 300 KB |
+| **Python** | 3.11+ | Gateway only |
 
 ```bash
-# Full release build (clean → compile → preverify → ProGuard → JAR + JAD)
-ant dist
+export WTK_HOME=/opt/WTK2.5.2            # required for device builds
+export PROGUARD_HOME=/opt/proguard7.4    # recommended
 
-# Run unit tests on desktop JDK (no WTK/ProGuard needed)
-ant test
-
-# Sign the JAR (requires keystore env vars)
-ant sign
-
-# Install to WTK emulator
-ant install-emu
-
-# Clean everything
+ant dist          # clean → compile → preverify → ProGuard → dist/chatterbox.jar + .jad
+ant sign          # sign the JAR (needs KEYSTORE, KEY_ALIAS, KEYSTORE_PASS, KEY_PASS)
+ant install-emu   # run in the WTK emulator
 ant clean
 ```
 
-**Output:** `dist/chatterbox.jar` + `dist/chatterbox.jad` (ready for OTA install or Bluetooth transfer).
+Without `WTK_HOME`, Ant falls back to a desktop build against the stubs in `stub/`. That's
+fine for tests but the result **isn't installable on a phone**.
 
 ---
 
-## Signing for Real Devices
+## Install on a phone
 
-Nokia S60 requires a **Trusted/Manufacturer** certificate for `javax.microedition.io.Connector.ssl` permission. Options:
+Copy **both** `dist/chatterbox.jad` and `dist/chatterbox.jar`, then open the JAD on the phone.
 
-1. **Self-signed (untrusted)** — Works for socket:// but **ssl:// will be blocked** with "Security error". Good for testing plain fallback via gateway.
-2. **Thawte/VeriSign/GlobalSign MIDlet certificate** — Expensive, deprecated.
-3. **Open-signed online** (Symbian Signed) — Service discontinued.
-4. **Developer certificate** — Create with `makecert` + `signtool` from Nokia SDK, install `.cer` on phone via Bluetooth/email, then sign JAR with that cert.
+| Method | How |
+|--------|-----|
+| **Memory card** | Copy both files to `E:/Others/` and open them from File Manager |
+| **Bluetooth** | Send both files over OBEX and open from Inbox |
+| **OTA** | Host both files with MIME types `text/vnd.sun.j2me.app-descriptor` and `application/java-archive`, then open the JAD URL in the phone's browser |
+| **Nokia PC Suite** | *Install Applications*, then select the JAD |
+
+### First run
+
+1. On the server list, choose **Options → Add server**.
+2. Fill in **Server** (e.g. `irc.libera.chat`), **Port** (`6697` for TLS, `6667` for plain), **Nick**, **Alt nick** and **Channels** (`#one,#two key`).
+3. If you use the relay, also fill in **Gateway host / port / pass** (see below).
+4. **Save**, then **Options → Connect**.
+
+### Signing
+
+Nokia S60 only grants the `ssl://` permission to JARs signed with a **trusted** certificate.
+Self-signed JARs can open plain sockets but will hit "Security error" on TLS. The commercial
+MIDlet certificates and Symbian Signed are effectively gone, so the practical setup is:
 
 > [!TIP]
-> Practical workaround: use the gateway (plain TCP) and skip device-side TLS.
-> The gateway handles TLS to the IRC network.
+> Sign it yourself (or not at all) and connect **through the gateway**. The phone speaks
+> plain TCP to your relay, and the relay speaks verified TLS to the IRC network.
 
 ---
 
-## Installation on Phone
+## Key map
 
-| Method | Steps |
-|--------|-------|
-| **OTA (WAP Push)** | Host `chatterbox.jad` + `chatterbox.jar` on a web server with correct MIME types (`text/vnd.sun.j2me.app-descriptor`, `application/java-archive`). Open JAD URL in phone browser. |
-| **Bluetooth** | Pair phone → PC, send `chatterbox.jad` + `chatterbox.jar` via OBEX. Open from Inbox / Received files. |
-| **Memory Card** | Copy both files to `E:/Others/` (or `mass_memory/`), open with File Manager. |
-| **PC Suite / Nokia Suite** | Use "Install Applications" → select JAD. |
+Tested layout for the Nokia E63 / E71 / E72 / C3.
 
-**First run:** The app opens the **Settings** screen. Fill in:
-- **Server:** `irc.libera.chat` (or your network)
-- **Port:** `6697` (TLS) or `6667` (plain)
-- **Use TLS:**  (tries ssl:// first)
-- **Nick / Alt nick:** your choice
-- **Channels:** `#channel1,#channel2 key` (comma-separated)
-- **Gateway host/port/pass:** if using the relay (see below)
-
-Press **Options → Save**, then **Options → Connect**.
+| Key | Action | | Key | Action |
+|-----|--------|-|-----|--------|
+| **Up / Down** | Scroll history | | **1** | Nick list |
+| **9 / 8** | Page up / down | | **2** | Command menu |
+| **\* / Call** | Send message | | **3** | Cycle (part + rejoin) |
+| **#** | Toggle input / scroll focus | | **0** | Show topic |
+| **Left / Right** | Move caret | | **7** | Toggle timestamps |
+| **Tab** | Nick completion (press again to cycle) | | **C / Clear** | Backspace |
+| **Left softkey** | Menu | | **Right softkey** | Back / close |
 
 ---
 
-## Gateway Server (TLS Relay)
+## Gateway (TLS relay)
 
-The MIDlet can connect to a **plain TCP gateway** that terminates TLS to the real IRC server. This avoids device-side TLS cert issues.
+The gateway is a small Python asyncio server (standard library only). The phone connects to
+it over plain TCP and sends a shared password; the gateway then opens a **verified TLS**
+connection to the IRC server and relays traffic both ways.
 
-### Quick Start (Docker)
+```
+Nokia ──plain TCP──▶ gateway (your VPS) ──TLS 1.2+──▶ irc.libera.chat:6697
+```
+
+### Run with Docker
 
 ```bash
 cd gateway
 docker build -t chatterbox-gateway .
-docker run -d \
-  --name chatterbox-gw \
-  -p 6667:6667 \
-  -e GATEWAY_PASSWORD="your-shared-secret" \
+docker run -d --name chatterbox-gw -p 6667:6667 \
+  --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  -e GATEWAY_PASSWORD="$(openssl rand -base64 32)" \
   -e GATEWAY_IRC_HOST=irc.libera.chat \
   -e GATEWAY_IRC_PORT=6697 \
   chatterbox-gateway
 ```
 
-### Bare Metal (systemd)
+### Run with systemd
 
 ```bash
-# 1. Create user & venv
 sudo useradd -r -s /bin/false gateway
-sudo mkdir -p /opt/chatterbox-gateway
-sudo cp server.py /opt/chatterbox-gateway/
-sudo python3 -m venv /opt/chatterbox-gateway/.venv
-sudo /opt/chatterbox-gateway/.venv/bin/pip install --upgrade pip
-
-# 2. Install service
-sudo cp deploy/chatterbox-gateway.service /etc/systemd/system/
-# Edit /etc/systemd/system/chatterbox-gateway.service and set GATEWAY_PASSWORD
-sudo systemctl daemon-reload
-sudo systemctl enable --now chatterbox-gateway
+sudo install -d /opt/chatterbox-gateway
+sudo install -m 644 gateway/server.py /opt/chatterbox-gateway/
+sudo install -m 640 -o root -g gateway gateway/deploy/chatterbox-gateway.env.example /etc/chatterbox-gateway.env
+sudoedit /etc/chatterbox-gateway.env                 # set GATEWAY_PASSWORD
+sudo cp gateway/deploy/chatterbox-gateway.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now chatterbox-gateway
 ```
 
-### Gateway Configuration (env vars)
+### Configuration
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `GATEWAY_PASSWORD` | *(required)* | Shared secret — client sends this as first line |
-| `GATEWAY_LISTEN_HOST` | `0.0.0.0` | Bind address |
-| `GATEWAY_LISTEN_PORT` | `6667` | Plain TCP port for clients |
-| `GATEWAY_IRC_HOST` | `irc.libera.chat` | Target IRC server |
-| `GATEWAY_IRC_PORT` | `6697` | Target IRC port (TLS) |
-| `GATEWAY_IRC_PASSWORD` | *(optional)* | PASS sent to IRC server |
-| `GATEWAY_RATE_LIMIT` | `10` | Client→IRC chunks/sec (flood cap; gateway→client is never throttled) |
-| `GATEWAY_TLS_CA` | *(off)* | Cert pinning via root CA: trust **only** this PEM file (strict check, overrides `GATEWAY_TLS_VERIFY`) |
-| `GATEWAY_TLS_SHA256` | *(off)* | Pin the IRC server cert by SHA-256 fingerprint (hex, colons optional) |
-| `GATEWAY_HEALTH_HOST` | `127.0.0.1` | Health endpoint bind address (localhost only by default) |
-| `GATEWAY_HEALTH_PORT` | `0` | HTTP health endpoint port (`0` = disabled) |
-| `GATEWAY_LOG_LEVEL` | `INFO` | DEBUG/INFO/WARNING/ERROR |
-| `GATEWAY_TLS_VERIFY` | `true` | Set `false` for self-signed IRC certs |
+| `GATEWAY_PASSWORD` | *(required)* | Shared secret the phone sends as its first line |
+| `GATEWAY_MIN_PASSWORD_LEN` | `16` | Refuse to start with a shorter password |
+| `GATEWAY_LISTEN_HOST` / `_PORT` | `0.0.0.0` / `6667` | Where phones connect (plain TCP) |
+| `GATEWAY_IRC_HOST` / `_PORT` | `irc.libera.chat` / `6697` | Upstream IRC server (TLS) |
+| `GATEWAY_IRC_PASSWORD` | — | `PASS` sent to the IRC server |
+| `GATEWAY_TLS_VERIFY` | `true` | Set `false` only for self-signed upstream certs |
+| `GATEWAY_TLS_CA` | — | Pin to this CA bundle only (overrides `TLS_VERIFY`) |
+| `GATEWAY_TLS_SHA256` | — | Pin the upstream certificate by SHA-256 fingerprint |
+| `GATEWAY_MAX_CONN` | `100` | Total concurrent clients |
+| `GATEWAY_MAX_CONN_PER_IP` | `10` | Concurrent clients per IP |
+| `GATEWAY_RATE_LIMIT` | `10` | Client → IRC chunks per second (IRC → client is never throttled) |
+| `GATEWAY_CONNECT_TIMEOUT` | `15` | Seconds to reach the IRC server |
+| `GATEWAY_IDLE_TIMEOUT` | `300` | Close silent connections after this many seconds |
+| `GATEWAY_HEALTH_HOST` / `_PORT` | `127.0.0.1` / `0` | HTTP `/healthz` endpoint (`0` = off) |
+| `GATEWAY_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` |
 
-### Gateway Functional Test
+Repeated authentication failures from one IP (5 within 5 minutes) are slowed down with a tarpit.
+
+### Test it
 
 ```bash
 python3 gateway/test_gateway.py
 ```
 
-Spins up a self-signed-TLS fake ircd and asserts the full path: auth reject,
-greeting relay, PONG upstream, NICK/USER relay, PRIVMSG echo round-trip, `/healthz`.
-
-### Phone Side Gateway Config
-
-In the MIDlet **Settings** screen:
-```
-Gateway host:  your.server.ip
-Gateway port:  6667
-Gateway pass:  your-shared-secret
-```
-Enable **Use TLS** — the MIDlet will try `ssl://irc.host:6697` first, and **only** fall back to the gateway if that fails.
-
-### Security Note: Gateway vs Direct TLS
-- **Direct TLS (ssl://)**: End-to-end encrypted. Passwords sent via SASL PLAIN are base64-encoded (not encrypted) but protected by TLS.
-- **Gateway (plain TCP → TLS relay)**: Your client sends the gateway password in plaintext over TCP. The gateway then opens a TLS connection to the IRC server.
-
-> [!WARNING]
-> Use the gateway **only on trusted networks** (your own VPS, home LAN).
-> Enable "Require TLS" in Settings to disable fallback entirely.
-
----
-
-## Key Map (Nokia E63/E71/E72/C3)
-
-| Key | Action |
-|-----|--------|
-| **Up / Down** | Scroll chat history |
-| **9 / 8** | Page up / down |
-| **Star / Green Call** | Send message |
-| **Hash** | Toggle input / scroll focus |
-| **1** | Nick list |
-| **2** | Command menu |
-| **3** | Cycle (part + rejoin) |
-| **0** | Toggle topic header |
-| **7** | Toggle timestamps |
-| **Left / Right** | Move caret in input |
-| **Tab** | Nick completion (cycle) |
-| **C / Clear** | Backspace |
-| **Left Softkey** | Menu (context-sensitive) |
-| **Right Softkey** | Back / Close |
-
----
-
-## Manual Test Checklist
-
-<details>
-<summary>Emulator, real device, and gateway checklists (click to expand)</summary>
-
-### Emulator (WTK / Nokia S60 SDK)
-- [ ] `ant dist` produces `dist/chatterbox.jar` < 300 KB
-- [ ] `ant test` → **235 tests, all green**
-- [ ] Launch in emulator: `ant install-emu`
-- [ ] Create profile → Save → Connect → registers (001) → auto-joins channels
-- [ ] Send/receive channel messages, private messages, /me actions
-- [ ] Nick completion (Tab) cycles correctly
-- [ ] Scroll history with up/down, page with 9/8, snap to bottom on new msg
-- [ ] Highlight badge appears on mention/PM, vibrate+beep triggers
-- [ ] /nick changes nick, /topic sets topic, /whois shows info
-- [ ] /part leaves channel, window marked "parted", auto-rejoin on /cycle
-- [ ] Background app (red key / end call) → resume → connection alive
-- [ ] Quit → clean QUIT sent, RMS settings persisted
-
-### Real Device (Nokia E63/E71/E72/C3/C5/C6/E7)
-- [ ] Install signed JAR (or self-signed + gateway)
-- [ ] Connect via Wi-Fi → TLS succeeds or falls back to gateway
-- [ ] Connect via 2G/3G → reconnect backoff works on signal loss
-- [ ] Battery pull during chat → on restart, settings & log intact
-- [ ] Long nick list (>50) renders without lag
-- [ ] Non-Latin nicks (Cyrillic, Greek, CJK) display correctly
-- [ ] Vibrate+beep on mention works in background (profile not Silent)
-
-### Gateway
-- [ ] Docker container starts, logs "Gateway listening on ..."
-- [ ] Client connects, sends password, relay established
-- [ ] Rate limiting kicks in at ~10 msg/s (burst handled)
-- [ ] Idle timeout (5 min) closes stale connections
-- [ ] systemd service restarts on crash, logs to journal
-
-</details>
+This starts a fake TLS ircd and checks the whole path: auth rejection, greeting relay,
+PONG upstream, NICK/USER relay, PRIVMSG round trip, and `/healthz`.
 
 ---
 
 ## Security
 
-### Threat Model
-Chatterbox runs on legacy Java ME devices (Nokia S60/Series 40) with CLDC 1.1 / MIDP 2.0.
-These platforms lack modern crypto APIs, secure enclaves, and certificate management.
-The threat model assumes:
-- **Device is trusted** (user's own phone, physically secured)
-- **Network is hostile** (public Wi-Fi, carrier networks, MITM possible)
-- **RMS storage is readable** by any MIDlet with same suite UID (no app sandbox on S60)
-
-### Protections Implemented
+**Threat model:** the phone is trusted, and the network is hostile (public Wi-Fi, carrier
+networks, MITM). RMS storage is readable by anything with filesystem access to the device.
 
 | Layer | Protection |
 |-------|------------|
-| **Transport** | TLS 1.2+ to IRC server (direct) or TLS relay via gateway. Hostname verification enforced by platform. |
-| **TLS Fallback** | Optional "Require TLS" setting (`requireTls=true`) disables plaintext/gateway fallback entirely. |
-| **Gateway Auth** | Shared secret (min 16 chars) sent as first line. Per-IP connection limits (10) and rate limits (10 msg/s). Auth failures logged and tarpitted after 5 attempts/5 min. |
-| **Credential Storage** | Passwords obfuscated in RMS using per-device XOR key (not encryption — CLDC 1.1 has no crypto). Prevents casual reading, not determined extraction. |
-| **Input Sanitization** | All user-supplied IRC parameters (nicks, channels, messages) sanitized to prevent protocol injection (spaces, colons, CRLF, control chars stripped). |
-| **ProGuard** | Release builds obfuscated, shrunk, and optimized. Class/method names renamed; line numbers retained for crash logs. |
-| **Signed JAR** | Production JARs should be signed with a trusted certificate (`ant sign`) to enable `ssl://` permission on device. |
+| **Transport** | Direct `ssl://` (platform-verified) or TLS 1.2+ from the gateway with optional cert pinning. **Require TLS** in Settings disables all plaintext fallback |
+| **Gateway** | Shared secret of at least 16 characters, per-IP connection and rate limits, auth-failure tarpit |
+| **Input** | All user-supplied IRC parameters are sanitized against protocol injection (CR/LF, spaces, colons and control characters) |
+| **Stored credentials** | Passwords are XOR-obfuscated in RMS with a per-device key. This stops casual reading, **not** a determined attacker |
+| **Messages** | Optional E2E encryption (ChaCha20-Poly1305 + Double Ratchet) so servers and relays see only ciphertext |
 
-### Known Limitations
-- **SASL PLAIN**: Password sent as base64 (essentially plaintext) inside TLS. Use only on trusted networks or with TLS.
-- **Gateway Password**: Sent in plaintext over TCP to gateway. Never use gateway on untrusted Wi-Fi without "Require TLS" enabled.
-- **RMS Obfuscation**: XOR with device properties is reversible. Do not store high-value passwords.
-- **No Certificate Pinning**: MIDP `ssl://` uses platform trust store (often outdated on S60). Pinning not possible without native TLS stack.
-- **DCC**: Disabled by default. File transfers expose IP and are unencrypted.
+**Known limitations**
 
-### Deployment Hardening (Gateway)
-- **Docker**: Run with `--read-only --cap-drop=ALL --security-opt=no-new-privileges`
-- **systemd**: Uses `ProtectSystem=strict`, `PrivateTmp=yes`, `NoNewPrivileges=yes`, `CapabilityBoundingSet=`
-- **Environment**: `GATEWAY_PASSWORD` **must** be set via `/etc/chatterbox-gateway.env` (640, root:gateway) or Docker `.env` (600). No defaults.
-- **TLS Verification**: `GATEWAY_TLS_VERIFY=true` enforced (no override in production).
+- The **gateway password crosses the phone → gateway hop in plaintext.** Only use the gateway on networks you trust, or tunnel that hop.
+- **SASL PLAIN** credentials are only as safe as the transport they ride on.
+- **No pinning on direct TLS:** `ssl://` uses the phone's own (often outdated) trust store.
+- **DCC** is off by default. Transfers expose your IP and aren't encrypted.
 
-### Generating Secure Passwords
-```bash
-# 32-char base64 (256 bits entropy)
-openssl rand -base64 32
-# Or diceware for memorability
-```
+Generate secrets with `openssl rand -base64 32`. More detail is in [`docs/security.md`](docs/security.md).
 
 ---
+
+## Project layout
+
+```
+chatterbox/
+├── midlet/src/com/chatterbox/
+│   ├── proto/     IRC parsing and encoding, no MIDP deps, fully unit-tested
+│   ├── core/      Session state, commands, events, themes
+│   ├── net/       Sockets, flood control, reconnect
+│   ├── rms/       Profiles, settings, local log (RecordStore)
+│   ├── crypto/    ChaCha20-Poly1305, X25519, HKDF, SHA-256, Double Ratchet
+│   └── ui/        LCDUI screens and the custom chat Canvas
+├── test/          263 tests in 8 suites, plus a tiny JUnit 3 shim
+├── stub/          MIDP/CLDC API stubs for compiling on a desktop JDK
+├── gateway/       server.py, functional test, Dockerfile, systemd unit
+├── docs/          MkDocs site (`make serve`)
+├── .github/       CI workflows and the headless emulator boot test
+└── build.xml      Ant build
+```
+
+## Continuous integration
+
+| Workflow | What it checks |
+|----------|----------------|
+| **CI** | Compiles stubs, app and tests; runs all 263 tests on JDK 21; syntax-checks the gateway |
+| **Gateway test** | Runs the real gateway against a fake TLS ircd |
+| **Emulator boot** | Packages the app and boots it headless in MicroEmulator, which catches startup crashes |
+| **Docs** | Strict `mkdocs build` |
+| **Build** | Versioned JAR/JAD artifacts (version taken from tags) |
+
+> [!NOTE]
+> CI artifacts are built without `preverify` and ProGuard, so they **aren't** phone-installable.
+> Make release builds locally with `ant dist` and the WTK.
+
+---
+
+## Manual test checklist
+
+<details>
+<summary>Before a release: emulator, device and gateway checks</summary>
+
+**Emulator**
+- [ ] `ant dist` produces `dist/chatterbox.jar` under 300 KB
+- [ ] `ant test` reports 263 tests, all green
+- [ ] Add server → Save → Connect → registers → auto-joins channels
+- [ ] Channel messages, private messages and `/me` work in both directions
+- [ ] Tab completion cycles through matching nicks
+- [ ] Up/Down scroll, 9/8 page, new messages snap to the bottom
+- [ ] Mention or PM triggers the badge and vibrate + beep
+- [ ] `/nick`, `/topic`, `/whois`, `/part`, `/cycle` behave
+- [ ] Background → resume keeps the connection
+- [ ] Quit sends QUIT; settings survive a restart
+
+**Real device**
+- [ ] Wi-Fi: TLS connects, or falls back to the gateway
+- [ ] 2G/3G: reconnect backoff recovers from signal loss
+- [ ] Battery pull mid-chat: settings and log intact on restart
+- [ ] 50+ nick list scrolls without lag
+- [ ] Cyrillic, Greek and CJK nicks render correctly
+
+**Gateway**
+- [ ] Logs "Gateway listening on …" at startup
+- [ ] Wrong password rejected; right password relays
+- [ ] Rate limit engages around 10 msg/s
+- [ ] Idle connections close after 5 minutes
+- [ ] systemd restarts it after a crash
+
+</details>
+
+---
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). In short:
+
+- Device code is **Java 1.3 / CLDC 1.1**: no generics, no `java.util` collections beyond
+  `Vector`/`Hashtable`, no `String.split`, no `StringBuilder`, no reflection.
+- Keep `proto/` and `crypto/` free of MIDP imports, and add tests for anything you change there.
+- Run the tests before every commit.
 
 ## License
 
-![license](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
-
-MIT License — see `LICENSE` file.
+MIT.
 
 ---
 
-## Acknowledgements
-
-- **MIDP/CLDC** — The platform that made mobile Java possible
-- **ProGuard** — For keeping the JAR under 300 KB
-- **Python asyncio** — For a concise, correct TLS relay
-- **Nokia E-series keyboards** — The best mobile keyboards ever made
-
----
-
-*Built for the love of physical keyboards and IRC.*
+<div align="center"><i>Built for the love of physical keyboards and IRC.</i></div>
