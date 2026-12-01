@@ -8,6 +8,13 @@ on:
     branches: [main]
     paths: ['gateway/**', '.github/workflows/gateway-test.yml']
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   functional:
     name: Relay test (fake TLS IRC server)

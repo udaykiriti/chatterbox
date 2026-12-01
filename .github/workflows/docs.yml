@@ -10,6 +10,13 @@ on:
     paths: ['docs/**', 'docs_es/**', 'mkdocs.yml', 'requirements-docs.txt',
             '.github/workflows/docs.yml']
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: mkdocs strict build

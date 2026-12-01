@@ -10,6 +10,13 @@ on:
     paths: ['midlet/**', 'stub/**', '.github/emulator-boot-test.sh',
             '.github/workflows/emulator-boot.yml']
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   boot:
     name: Headless MIDlet boot (MicroEmulator autotest)

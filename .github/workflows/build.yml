@@ -1,6 +1,6 @@
 name: Full build
 
-# Compile (javac) -> test (235 checks) -> package versioned JAR/JAD ->
+# Compile (javac) -> test suite -> package versioned JAR/JAD ->
 # upload artifacts. This is the device build minus WTK preverify and
 # ProGuard, which need a licensed SDK and run before a device release.
 on:
@@ -14,6 +14,13 @@ on:
     paths: ['midlet/**', 'stub/**', 'test/**', 'build.xml',
             '.github/workflows/build.yml']
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
