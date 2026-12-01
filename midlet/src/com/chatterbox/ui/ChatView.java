@@ -271,8 +271,8 @@ public final class ChatView {
             bg = theme.highlightBg;
         }
 
-        int avail = cols - text.length();
-        Vector wrapped = Str.wrap(text, avail < 8 ? 8 : avail);
+        // Wrap the whole line (prefix + body) to the screen width.
+        Vector wrapped = Str.wrap(text, cols);
         for (int i = 0; i < wrapped.size(); i++) {
             String part = (String) wrapped.elementAt(i);
             String url = detectUrls ? Str.findUrl(part) : null;
