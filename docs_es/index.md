@@ -21,11 +21,11 @@ Bienvenido a la documentación completa de **Chatterbox** — un cliente IRC lis
 
 ##  Enlaces Rápidos
 
-- **README Principal**: [../README.md](../README.md)
-- **Código Fuente**: [../midlet/src/](../midlet/src/)
-- **Servidor Gateway**: [../gateway/](../gateway/)
-- **Suite de Tests**: [../test/](../test/)
-- **Script de Build**: [../build.xml](../build.xml)
+- **README Principal**: [README.md](https://github.com/udaykiriti/chatterbox/blob/main/README.md)
+- **Código Fuente**: [midlet/src/](https://github.com/udaykiriti/chatterbox/tree/main/midlet/src)
+- **Servidor Gateway**: [gateway/](https://github.com/udaykiriti/chatterbox/tree/main/gateway)
+- **Suite de Tests**: [test/](https://github.com/udaykiriti/chatterbox/tree/main/test)
+- **Script de Build**: [build.xml](https://github.com/udaykiriti/chatterbox/blob/main/build.xml)
 
 ---
 
@@ -68,6 +68,6 @@ Bienvenido a la documentación completa de **Chatterbox** — un cliente IRC lis
 
 ##  Licencia
 
-Licencia MIT — ver archivo [LICENSE](../LICENSE).
+Licencia MIT.
 
 *Construido con  por el amor a los teclados físicos y IRC.*

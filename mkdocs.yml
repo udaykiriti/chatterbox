@@ -7,7 +7,7 @@ site_name: Chatterbox
 site_description: IRC Client for Nokia S60 / Series 40 (MIDP 2.0)
 site_author: Chatterbox Project
 site_url: https://chatterbox.example.com/
-repo_url: https://github.com/your-repo/chatterbox
+repo_url: https://github.com/udaykiriti/chatterbox
 repo_name: chatterbox
 edit_uri: edit/main/docs/
 
@@ -104,12 +104,9 @@ nav:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/your-repo/chatterbox
+      link: https://github.com/udaykiriti/chatterbox
     - icon: fontawesome/brands/discord
       link: irc://irc.libera.chat/chatterbox
-  analytics:
-    provider: google
-    property: G-XXXXXXXXXX
   generator: false
 
 # Output

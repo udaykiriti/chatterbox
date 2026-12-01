@@ -21,11 +21,11 @@ Welcome to the complete documentation for **Chatterbox** — a production-ready 
 
 ##  Quick Links
 
-- **Main README**: [../README.md](../README.md)
-- **Source Code**: [../midlet/src/](../midlet/src/)
-- **Gateway Server**: [../gateway/](../gateway/)
-- **Test Suite**: [../test/](../test/)
-- **Build Script**: [../build.xml](../build.xml)
+- **Main README**: [README.md](https://github.com/udaykiriti/chatterbox/blob/main/README.md)
+- **Source Code**: [midlet/src/](https://github.com/udaykiriti/chatterbox/tree/main/midlet/src)
+- **Gateway Server**: [gateway/](https://github.com/udaykiriti/chatterbox/tree/main/gateway)
+- **Test Suite**: [test/](https://github.com/udaykiriti/chatterbox/tree/main/test)
+- **Build Script**: [build.xml](https://github.com/udaykiriti/chatterbox/blob/main/build.xml)
 
 ---
 
@@ -68,6 +68,6 @@ Welcome to the complete documentation for **Chatterbox** — a production-ready 
 
 ##  License
 
-MIT License — see [LICENSE](../LICENSE) file.
+MIT License.
 
 *Built with  for the love of physical keyboards and IRC.*
