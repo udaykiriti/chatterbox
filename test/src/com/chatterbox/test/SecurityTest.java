@@ -184,6 +184,14 @@ public final class SecurityTest extends TestCase {
         }
     }
 
+    public void testObfuscateNonAsciiRoundTrip() {
+        String[] pws = { "pässwörd", "密码123", "\u00ff\u0100\u20ac" };
+        for (int i = 0; i < pws.length; i++) {
+            assertEquals(pws[i],
+                    PasswordObfuscator.deobfuscate(PasswordObfuscator.obfuscate(pws[i])));
+        }
+    }
+
     public void testObfuscateEmptyReturnsEmpty() {
         assertEquals("", PasswordObfuscator.obfuscate(""));
         assertEquals("", PasswordObfuscator.obfuscate(null));

@@ -1,5 +1,7 @@
 package com.chatterbox.rms;
 
+import com.chatterbox.proto.Utf8;
+
 /**
  * Simple password obfuscation for RMS storage.
  *
@@ -27,32 +29,35 @@ public final class PasswordObfuscator {
             return deviceKey;
         }
         StringBuffer sb = new StringBuffer(64);
-        // MicroEdition platform properties (vary by device/firmware)
-        sb.append(System.getProperty("microedition.platform", ""));
-        sb.append(System.getProperty("microedition.configuration", ""));
-        sb.append(System.getProperty("microedition.profile", ""));
-        sb.append(System.getProperty("microedition.locale", ""));
-        sb.append(System.getProperty("user.timezone", ""));
+        // MicroEdition platform properties (vary by device/firmware).
+        // Only properties that stay fixed for the life of the install: locale
+        // and timezone are user-changeable and would orphan saved passwords.
+        sb.append(prop("microedition.platform"));
+        sb.append(prop("microedition.configuration"));
+        sb.append(prop("microedition.profile"));
         // Add a fixed salt to prevent trivial reversal
         sb.append("Chatterbox2026");
         deviceKey = sb.toString();
         return deviceKey;
     }
 
+    /** CLDC only has the 1-arg System.getProperty, which may return null. */
+    private static String prop(String name) {
+        String v = System.getProperty(name);
+        return v == null ? "" : v;
+    }
+
     /**
-     * XOR-based obfuscation. Reversible with the same key.
+     * XOR-based obfuscation over UTF-8 bytes. Reversible with the same key.
+     * Working on bytes (not chars + default charset) keeps non-ASCII
+     * passwords intact on ISO-8859-1 handsets.
      */
-    private static String xorObfuscate(String input, String key) {
-        if (input == null || input.length() == 0) {
-            return "";
-        }
-        char[] in = input.toCharArray();
-        char[] k = key.toCharArray();
-        char[] out = new char[in.length];
+    private static byte[] xorBytes(byte[] in, byte[] k) {
+        byte[] out = new byte[in.length];
         for (int i = 0; i < in.length; i++) {
-            out[i] = (char) (in[i] ^ k[i % k.length]);
+            out[i] = (byte) (in[i] ^ k[i % k.length]);
         }
-        return new String(out);
+        return out;
     }
 
     /**
@@ -64,10 +69,10 @@ public final class PasswordObfuscator {
         if (plaintext == null || plaintext.length() == 0) {
             return "";
         }
-        String key = getDeviceKey();
-        String obf = xorObfuscate(plaintext, key);
+        byte[] key = Utf8.encode(getDeviceKey());
+        byte[] obf = xorBytes(Utf8.encode(plaintext), key);
         // Encode as hex to avoid character encoding issues in RMS
-        return OBFUSCATION_PREFIX + toHex(obf.getBytes());
+        return OBFUSCATION_PREFIX + toHex(obf);
     }
 
     /**
@@ -87,11 +92,9 @@ public final class PasswordObfuscator {
             return obfuscated;
         }
         try {
-            byte[] bytes = fromHex(data);
-            String obf = new String(bytes);
-            String key = getDeviceKey();
-            return xorObfuscate(obf, key);
-        } catch (Exception e) {
+            byte[] key = Utf8.encode(getDeviceKey());
+            return Utf8.decode(xorBytes(fromHex(data), key));
+        } catch (IllegalArgumentException e) {
             // Corrupted or tampered data - return empty
             return "";
         }
