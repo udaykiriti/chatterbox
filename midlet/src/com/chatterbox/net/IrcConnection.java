@@ -3,6 +3,7 @@ package com.chatterbox.net;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Random;
 import java.util.Vector;
 
 import com.chatterbox.core.IrcEventListener;
@@ -60,6 +61,8 @@ public final class IrcConnection implements Sender, Runnable {
     private Thread ownerThread;
     private Thread readerThread;
     private Thread writerThread;
+    /** Backoff jitter source. CLDC 1.1 has no Math.random(). */
+    private final Random jitterRng = new Random(System.currentTimeMillis());
 
     private volatile SocketFactory.Opened transport;
     private volatile InputStream in;
@@ -129,8 +132,8 @@ public final class IrcConnection implements Sender, Runnable {
         running = true;
         stopping = false;
         consecutiveFailures = 0;
-        ownerThread = new Thread(this);
-        ownerThread.setName("irc-conn-" + server.getId());
+        // CLDC 1.1 has no Thread.setName(); name it via the constructor.
+        ownerThread = new Thread(this, "irc-conn-" + server.getId());
         ownerThread.start();
     }
 
@@ -161,11 +164,7 @@ public final class IrcConnection implements Sender, Runnable {
         closeTransport();
         Thread t = ownerThread;
         if (t != null && t != Thread.currentThread()) {
-            try {
-                t.join(3000);
-            } catch (InterruptedException e) {
-                // nothing to do
-            }
+            joinBounded(t, 3000);
         }
     }
 
@@ -320,25 +319,32 @@ public final class IrcConnection implements Sender, Runnable {
         // Closing the transport in closeTransport() unblocks the reader's read().
         closeTransport();
         if (r != null && r != Thread.currentThread()) {
-            try {
-                r.join(2000);
-            } catch (InterruptedException e) {
-                // ignore
-            }
+            joinBounded(r, 2000);
         }
         if (w != null && w != Thread.currentThread()) {
+            joinBounded(w, 2000);
+        }
+    }
+
+    /**
+     * Wait up to timeoutMs for t to die. CLDC 1.1 only has the unbounded
+     * Thread.join(), which could hang shutdown forever on a stuck socket.
+     */
+    private static void joinBounded(Thread t, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (t.isAlive() && System.currentTimeMillis() < deadline) {
             try {
-                w.join(2000);
+                Thread.sleep(50);
             } catch (InterruptedException e) {
-                // ignore
+                return;
             }
         }
     }
 
     /**
-     * Exponential backoff: min * 2^(failures-1), capped, with +/-20% jitter.
+     * Sleeps an exponential backoff: min * 2^(failures-1), capped, with +/-10%
+     * jitter. Never throws; interruption ends the wait.
      */
-    /** Sleeps the backoff interval. Never throws; interruption ends the wait. */
     private void sleepBackoff() {
         int f = consecutiveFailures;
         if (f < 1) {
@@ -351,7 +357,9 @@ public final class IrcConnection implements Sender, Runnable {
         if (delay > config.reconnectMaxMs) {
             delay = config.reconnectMaxMs;
         }
-        long jitter = (long) (delay * 0.2 * Math.random());
+        // Up to 20% of delay, integer-only (no Math.random() on CLDC 1.1).
+        int span = (int) (delay / 5);
+        long jitter = span > 0 ? jitterRng.nextInt(span + 1) : 0;
         long total = delay - delay / 10 + jitter;
         notifyState(ServerState.RECONNECTING,
                 "retry in " + (total / 1000) + "s (attempt " + f + ")");
